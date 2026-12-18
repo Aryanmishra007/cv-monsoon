@@ -1,0 +1,33 @@
+import {roleCase,layout} from './layout.mjs';
+import {pdf,docx} from './exports.mjs';
+import assert from 'node:assert/strict';
+import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
+import JSZip from 'jszip';
+assert.equal(roleCase('ai engineer'),'AI Engineer');
+assert.equal(roleCase('head of ml'),'Head of ML');
+const url='https://example.org/Case%20Study?ref=ABC';
+const draft='Demo Candidate\nAI engineer\n'+url+'\nTECHNICAL SKILLS\nPython';
+assert.equal(layout(draft,'classic')[1].text,'AI Engineer');
+const zip=await JSZip.loadAsync(await docx(draft,[],true,'classic'));
+assert.ok((await zip.file('word/_rels/document.xml.rels').async('string')).includes(url));
+const task=getDocument({data:await pdf(draft,[],true,'classic'),isEvalSupported:false});const file=await task.promise;
+assert.ok((await(await file.getPage(1)).getAnnotations()).some(a=>a.url===url));
+await task.destroy();
+const contacts=['priyanka.sharma.professional.analytics2026@gmail.com','https://www.linkedin.com/in/priyanka-sharma-data-analytics-2026','https://github.com/priyanka-sharma-analytics','https://portfolio.example.org/projects/data-analytics/case-study'];
+const longDraft=['Priyanka Sharma','Data Analyst',...contacts,'TECHNICAL SKILLS','SQL'].join('\n');
+assert.equal(layout(longDraft,'classic').filter(r=>r.kind==='contact').length,1);
+const check=getDocument({data:await pdf(longDraft,[],true,'classic'),isEvalSupported:false});
+const page=await (await check.promise).getPage(1);
+const annotations=(await page.getAnnotations()).filter(a=>a.url);
+assert.equal(annotations.length,4);
+assert.equal(new Set(annotations.map(a=>Math.round(a.rect[1]))).size,1);
+assert.ok(annotations.every(a=>a.rect[0]>=0&&a.rect[2]<=page.view[2]));
+await check.destroy();
+const word=await JSZip.loadAsync(await docx(longDraft,[],true,'classic'));
+const xml=await word.file('word/document.xml').async('string');
+const para=xml.split('</w:p>').filter(p=>p.includes('<w:hyperlink'));
+assert.equal(para.length,1);
+assert.equal(para[0].match(/<w:hyperlink/g).length,4);
+assert.ok(!para[0].includes('<w:br'));
+console.log('Links and role case passed')
+

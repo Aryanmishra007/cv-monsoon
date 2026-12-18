@@ -1,0 +1,3 @@
+import {createCanvas,loadImage} from '@napi-rs/canvas';
+import fs from 'node:fs';
+const c=createCanvas(1200,630),g=c.getContext('2d');g.fillStyle='#edf2ff';g.fillRect(0,0,1200,630);g.fillStyle='#4353c9';g.font='bold 38px Arial';g.fillText('CV Monsoon',65,125);g.fillStyle='#15254d';g.font='bold 66px Arial';g.fillText('Your experience.',65,285,590);g.fillText('Clearly written.',65,365,590);g.font='30px Arial';g.fillText('ATS-friendly resumes in PDF and Word',65,465);const a=await loadImage('public/resume-folder.png'),k=510/Math.max(a.width,a.height);g.drawImage(a,670,315-k*a.height/2,k*a.width,k*a.height);fs.writeFileSync('public/share.png',c.toBuffer('image/png'));

@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {retryKeys} from './retry.mjs';
+const key=retryKeys();
+const [first,second]=await Promise.all([key('/api/build','same'),key('/api/build','same')]);
+assert.equal(first.id,second.id);
+assert.equal(first.id,(await key('/api/build','same')).id);
+assert.notEqual(first.id,(await key('/api/build','changed')).id);
+first.finish();
+const next=await key('/api/build','same');
+assert.notEqual(first.id,next.id);
+second.finish();
+assert.equal(next.id,(await key('/api/build','same')).id);

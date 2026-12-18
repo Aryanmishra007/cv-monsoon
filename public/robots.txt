@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cv-monsoon.netlify.app/sitemap.xml

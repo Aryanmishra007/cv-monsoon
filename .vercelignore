@@ -1,0 +1,9 @@
+node_modules
+.local-site
+dist
+.env*
+*.sqlite*
+security.test.mjs
+
+.netlify/
+netlify-public/

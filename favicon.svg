@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CV Monsoon">
+<defs><linearGradient id="rain" x2=".9" y2="1"><stop stop-color="#5975ef"/><stop offset="1" stop-color="#193b99"/></linearGradient></defs>
+<path d="M54 3Q61 2 61 10V33A29 29 0 1 1 32 4Z" fill="url(#rain)"/>
+<path d="M27 21a12 12 0 1 0 0 22M33 21l8 22 10-25" fill="none" stroke="#fff" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M32 53q10 1 18-7" fill="none" stroke="#abcaff" stroke-width="3.5" stroke-linecap="round"/>
+</svg>

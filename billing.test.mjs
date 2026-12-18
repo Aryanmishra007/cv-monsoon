@@ -1,0 +1,41 @@
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {billing} from './billing.mjs';
+const accountPage=(req,env)=>billing(req,env,(title,role,msg,status)=>new Response(msg,{status}));
+import {pin} from './factor.mjs';
+import {startSession} from './auth.mjs';
+const db=new DatabaseSync(':memory:');
+db.exec(readFileSync('drizzle/0000_accounts.sql','utf8'));
+const env={RESUME_VAULT:Buffer.alloc(32,1).toString('base64'),DB:{prepare:q=>({bind:(...a)=>({first:async()=>db.prepare(q).get(...a)||null,run:async()=>({meta:{changes:db.prepare(q).run(...a).changes}}),all:async()=>({results:db.prepare(q).all(...a)})})}),batch:async a=>Promise.all(a.map(s=>s.run()))}};
+const origin='https://test.example',go=(path,cookie='',form,o=origin)=>accountPage(new Request(origin+path,{method:form?'POST':'GET',headers:{origin:o,cookie},body:form?new URLSearchParams(form):undefined}),env);
+async function create(role){
+ db.prepare("INSERT INTO accounts VALUES (?,?,?,'','',0)").run(role,role+'@example.org',role);
+ return (await startSession(new Request(origin),env,role,role)).headers.get('set-cookie').split(';')[0];
+}
+const c=await create('customer'),a=await create('admin');
+const {passUntil}=await import('./access.mjs');
+assert.equal((await go('/billing',c)).status,503);
+Object.assign(env,{COMMERCIAL_CHECKOUT:'enabled',RAZORPAY_KEY_ID:'rzp_live_dummy',RAZORPAY_KEY_SECRET:'dummy'});
+let link;
+globalThis.fetch=async(url,opts)=>{
+ if(opts.body)link={...JSON.parse(opts.body),id:'plink_12',short_url:'https://rzp.io/r/test',status:'created',amount_paid:0};
+ return Response.json(link);
+};
+assert.match(await(await go('/billing',c,{action:'buy'})).text(),/Pay ₹499/);
+assert.equal(await passUntil(env,'customer'),0);
+link.status='paid';link.amount_paid=1;
+await go('/billing',c,{action:'verify'});
+assert.equal(await passUntil(env,'customer'),0);
+link.amount_paid=49900;
+const ref=link.reference_id;
+link.reference_id='wrong';
+assert.equal((await go('/billing',c)).status,503);
+assert.equal(await passUntil(env,'customer'),0);
+link.reference_id=ref;
+assert.equal((await go('/billing',c,{action:'verify'})).status,303);
+const until=await passUntil(env,'customer');
+assert.ok(until>Date.now()/1000+27*86400);
+await go('/billing',c,{action:'verify'});
+assert.equal(await passUntil(env,'customer'),until);
+console.log('Mock billing paid, pending, amount, reference, replay passed');

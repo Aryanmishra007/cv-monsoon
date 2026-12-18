@@ -1,0 +1,31 @@
+import {samples} from './samples.mjs';
+import {pdf,docx} from './exports.mjs';
+import {layout,onePage} from './layout.mjs';
+import {PDFDocument} from 'pdf-lib';
+import JSZip from 'jszip';
+import assert from 'node:assert/strict';
+assert.equal(onePage({experience:'3 years'}),true);
+assert.equal(onePage({experience:'3.5 years'}),false);
+for(const [id,s] of Object.entries(samples)){
+ const compact=onePage({resume:s.draft});
+ const pages=(await PDFDocument.load(await pdf(s.draft,s.skills,compact,'classic'))).getPageCount();
+ const zip=await JSZip.loadAsync(await docx(s.draft,s.skills,compact,'classic'));
+ const xml=await zip.file('word/document.xml').async('string');
+ assert(xml.includes('Calibri')&&xml.includes('<w:b')&&xml.includes('w:sz w:val="40"'));
+ console.log(id,pages,compact,xml.includes('<w:pageBreakBefore/>'));
+ assert.equal(pages,compact?1:2);
+}
+const contacts='Person\nai engineer\na@example.org\nhttps://github.com/demo\nhttps://linkedin.com/in/example\nhttps://example.org/portfolio';
+assert.equal(layout(contacts,'classic').filter(x=>x.kind==='contact').length,1);
+const out=await JSZip.loadAsync(await docx(contacts,[],true,'classic'));
+const rel=await out.file('word/_rels/document.xml.rels').async('string');
+for(const link of contacts.split('\n').slice(2))assert(rel.includes(link));
+import {getDocument} from 'pdfjs-dist/legacy/build/pdf.mjs';
+const loading=getDocument({data:await pdf(contacts,[],true,'classic'),standardFontDataUrl:process.cwd().replaceAll('\\','/')+'/node_modules/pdfjs-dist/standard_fonts/'});const testDoc=await loading.promise;
+const pg=await testDoc.getPage(1),items=(await pg.getTextContent()).items;
+const contactItems=items.filter(i=>/LinkedIn|GitHub|example.org/.test(i.str));
+assert(contactItems.length>=1);
+assert.equal(new Set(contactItems.map(i=>i.transform[5])).size,1);
+assert.equal((await pg.getAnnotations()).filter(a=>a.url).length,4);
+await loading.destroy();
+console.log('4 links, one PDF line');

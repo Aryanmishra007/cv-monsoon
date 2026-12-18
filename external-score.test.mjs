@@ -1,0 +1,14 @@
+import {externalScore} from './external-score.mjs';
+import assert from 'node:assert/strict';
+let calls=0;
+globalThis.fetch=async()=>{calls++;return Response.json({score:78,questions:[]})};
+const env={customerId:'sample',accessUntil:Date.now()/1000+60,DB:{prepare:()=>({bind:()=>({run:()=>{},first:()=>({n:1})})})}};
+assert.equal((await externalScore(env,{})).status,503);
+env.RESURFACE_API_KEY='mock';
+assert.equal((await externalScore(env,{})).status,400);
+assert.equal(calls,0);
+const data={consent:true,resume_text:'Test resume '.repeat(8),job_description:'Sample job '.repeat(7)};
+assert.equal((await(await externalScore(env,data)).json()).score,78);
+globalThis.fetch=async()=>Response.json({});
+assert.equal((await externalScore(env,data)).status,502);
+console.log('Mock score, consent, unavailable provider passed');

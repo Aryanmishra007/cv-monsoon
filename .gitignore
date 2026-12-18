@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.env
+.env.*
+*.tgz
+npm-debug.log*
+.cv-monsoon.sqlite*
+.local-site/
+
+.vercel/
+.vercel
+
+.netlify/
+netlify-public/

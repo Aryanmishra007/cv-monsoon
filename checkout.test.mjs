@@ -1,0 +1,28 @@
+import {checkout} from './checkout.mjs';
+import assert from 'node:assert/strict';
+const env={RAZORPAY_KEY_ID:'rzp_test_fake',RAZORPAY_KEY_SECRET:'mock'};
+await assert.rejects(checkout({...env,RAZORPAY_KEY_ID:'rzp_live_fake'},'Full combo'));
+let link;
+globalThis.fetch=async(url,opt)=>{
+ if(opt.body)link={...JSON.parse(opt.body),short_url:'https://rzp.io/test',id:'plink_test'};
+ return Response.json(link);
+};
+assert.equal((await checkout(env,'Resume Studio')).paid,false);
+assert.equal(link.amount,6000);
+link.status='paid';link.amount_paid=6000;
+assert.equal((await checkout(env,'Resume Studio',link.id)).paid,true);
+await assert.rejects(checkout(env,'Full combo',link.id));
+console.log('Checkout mock passed');
+link.amount_paid=5999;
+assert.equal((await checkout(env,'Resume Studio',link.id)).paid,false);
+link.status='expired';link.amount_paid=6000;
+assert.equal((await checkout(env,'Resume Studio',link.id)).paid,false);
+link.currency='USD';
+await assert.rejects(checkout(env,'Resume Studio',link.id));
+const ref=crypto.randomUUID();
+await checkout(env,'Full combo','',ref);
+assert.equal(link.reference_id,ref);
+await checkout(env,'Full combo','',ref);
+assert.equal(link.reference_id,ref);
+assert.equal(link.amount,49900);
+console.log('Partial, expired, currency and retry reference checks passed');

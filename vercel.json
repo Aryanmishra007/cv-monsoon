@@ -1,0 +1,1 @@
+{"framework":null,"buildCommand":"npm run build","outputDirectory":"public","functions":{"api/site.mjs":{"includeFiles":"drizzle/0000_accounts.sql"}},"rewrites":[{"source":"/(.*)","destination":"/api/site?_route=$1"}]}
